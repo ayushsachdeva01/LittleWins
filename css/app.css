@@ -1,0 +1,284 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+:root { --hand: "Mansalva", "Noteworthy", "Bradley Hand", cursive; }
+body { font: 13px/1.4 var(--hand); color: #e9e2cf;
+  user-select: none; -webkit-user-select: none; }
+
+/* the desk: the page's own in a browser, the real desktop in the installed app */
+#desk { position: fixed; inset: 0; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 35%, #262d42 0%, #1a2032 55%, #121724 100%); }
+body.overlay #desk { background: transparent; }
+#dim { position: absolute; inset: 0; background: #05070c; opacity: 0; pointer-events: none; }
+
+/* ---------- the shut book: rendered frames */
+#book { position: absolute; outline: none; cursor: pointer; z-index: 2; }
+#lift { position: absolute; inset: 0; transition: transform 160ms ease-out; transform-origin: 50% 60%; }
+#lift img { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+#book.hover #lift { transform: translateY(-4px) scale(1.035) rotate(-1deg); }
+#book.busy { cursor: default; pointer-events: none; }
+#book.busy #lift { transition: none; transform: none; }
+#book.shake #lift { animation: shake 360ms ease-in-out; }
+#book.bump #lift { animation: bump 420ms ease-out; }
+#book.squash #lift { animation: squash 520ms cubic-bezier(.3, 1.6, .5, 1); }
+#book:focus-visible #lift { filter: drop-shadow(0 0 5px rgba(240, 225, 180, .65)); }
+@keyframes shake { 0%, 100% { transform: translateX(0) } 20% { transform: translateX(-7px) rotate(-1.5deg) }
+  45% { transform: translateX(6px) rotate(1.2deg) } 70% { transform: translateX(-4px) } 88% { transform: translateX(2px) } }
+@keyframes bump { 0% { transform: scale(1) } 30% { transform: scale(1.06, .95) } 60% { transform: scale(.98, 1.03) } 100% { transform: scale(1) } }
+@keyframes squash { 0% { transform: scale(1) } 25% { transform: scale(1.07, .9) translateY(5px) }
+  55% { transform: scale(.97, 1.05) translateY(-3px) } 100% { transform: scale(1) } }
+
+/* ---------- the flat book: two halves of the open render and a cover that swings on the spine */
+#flat { position: absolute; z-index: 3; perspective: 2600px; visibility: hidden; pointer-events: none; }
+body.is-open #flat { pointer-events: auto; }
+#flat { touch-action: none; }
+#flat > div, #leaf > div { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+#base { background-image: var(--plain); clip-path: inset(0 0 var(--bb-r) var(--gx)); isolation: isolate; }
+/* The ribbon keeps your place: it lies on the latest spread, and pages turn over it and off it.
+   Below the book: the shadow with the ribbon's tail, on every spread.
+   In the gutter: the ribbon's right half here, its left half on the back of the cover leaf. */
+#tailPlain { background-image: var(--plain); clip-path: inset(var(--pb) 0 0 0); pointer-events: none;
+  opacity: 0; }
+#tailOpen { background-image: var(--open); clip-path: inset(var(--pb) 0 0 0); pointer-events: none;
+  opacity: var(--tail, 0); }
+/* The tail pokes out below the book on every spread; a click on it turns to the latest page. */
+#flat > #tailHit { inset: auto; left: 48.4%; top: 86.6%; width: 6.4%; height: 12.8%; z-index: 7; cursor: pointer; pointer-events: none; }
+body.is-open #flat > #tailHit { pointer-events: auto; }
+#ribR { background-image: var(--open); pointer-events: none; opacity: var(--mark, 0);
+  clip-path: inset(0 calc(var(--gx-r) - 1.5%) var(--pb-r) var(--gx)); }
+#back::after { content: ""; position: absolute; inset: 0; background: var(--open) 0 0 / 100% 100% no-repeat; pointer-events: none;
+  clip-path: inset(0 var(--gx-r) var(--pb-r) calc(var(--gx) - 1.5%)); opacity: var(--mark, 0); }
+#back::before { content: ""; position: absolute; inset: 0; background: var(--open) 0 0 / 100% 100% no-repeat; pointer-events: none; z-index: 1;
+  clip-path: inset(var(--pb) var(--gx-r) var(--bb-r) calc(var(--gx) - 1.5%)); opacity: 1; }   /* the bit past the pages' edge */
+#flat.marked { --mark: 1; }
+/* mid-turn, only the half that the turning page is not carrying stays put: data-rib names it */
+#flat[data-rib] #ribR, #flat[data-rib] #back::after { opacity: 0; }
+#flat[data-rib="r"] #ribR, #flat[data-rib="l"] #back::after { opacity: 1; }
+#tailShut { background-image: var(--cover); left: var(--dx) !important; right: calc(-1 * var(--dx)) !important;
+  clip-path: inset(var(--cb) 0 0 0); }
+#leaf { transform-origin: var(--gx) 50%; transform-style: preserve-3d; background: none !important; }
+#leaf > div { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+#front { background-image: var(--cover); left: var(--dx) !important; right: calc(-1 * var(--dx)) !important;
+  clip-path: inset(0 0 var(--cb-r) 0); }
+#back { background-image: var(--plain); clip-path: inset(0 var(--gx-r) var(--bb-r) 0);
+  transform-origin: var(--gx) 50%; transform: rotateY(180deg); isolation: isolate; }
+#front, #back { filter: brightness(var(--shade, 1)); }
+
+/* ---------- the one line under the shut book (a permission or install offer, or what went wrong) */
+#hint { position: absolute; z-index: 1; width: 250px; text-align: center; font-size: 15px;
+  color: #d9cfb4; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+body:not(.is-shut) #hint { visibility: hidden; }
+#hint:empty { display: none; }
+#hint button { font: inherit; color: inherit; background: none; border: 0; padding: 2px 6px; cursor: pointer;
+  text-decoration: underline; text-decoration-color: #9c2f28; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+#hint button:hover { color: #fff; }
+
+/* ---------- pages: everything is sized in --u, one hundredth of the open book's width */
+#flat, #fx { --ink: #1d2440; --red: #9c2f28; }
+.pslot, #pre { position: absolute; }
+#flat > #pre { inset: auto; visibility: hidden; pointer-events: none; overflow: hidden; }
+.page { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
+  font-family: var(--hand); color: var(--ink); font-size: calc(var(--u) * 2.1); line-height: 1.25;
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 2.6) calc(var(--u) * 2.2); }
+.page.left { padding-right: calc(var(--u) * 3.2); border-radius: calc(var(--u) * 2.4) 0 0 calc(var(--u) * 2.4); }
+.page.right { padding-left: calc(var(--u) * 4.2); border-radius: 0 calc(var(--u) * 2.4) calc(var(--u) * 2.4) 0; }
+.page::before { content: ""; position: absolute; inset: calc(var(--u) * 1.2); z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle, rgba(96, 82, 66, .5) 0, rgba(96, 82, 66, .5) calc(var(--u) * .11), transparent calc(var(--u) * .16));
+  background-size: calc(var(--u) * 1.95) calc(var(--u) * 1.95); background-position: calc(var(--u) * .9) calc(var(--u) * .9); }
+.page.left::before { right: calc(var(--u) * 2); }
+.page.right::before { left: calc(var(--u) * 2.6); }
+.page { isolation: isolate; }
+
+.month { flex: none; height: calc(var(--u) * 5.2); font-size: calc(var(--u) * 4.6); line-height: 1; color: var(--red); }
+.slot { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start;
+  padding-top: calc(var(--u) * 2.3); }                       /* headroom, so tape never covers the caption above */
+.print { position: relative; flex: none; background: #fff; padding: calc(var(--u) * .42); rotate: var(--tilt, 0deg);
+  box-shadow: 0 calc(var(--u) * .2) calc(var(--u) * .9) rgba(45, 32, 18, .3), 0 0 0 1px rgba(0, 0, 0, .05); cursor: zoom-in; }
+.print img { display: block; height: auto; background: #f2f0ea; }
+.tape { position: absolute; left: 50%; top: calc(var(--u) * -1.25); width: calc(var(--u) * 7.4); height: calc(var(--u) * 2.3);
+  translate: -50% 0; rotate: -2deg; background: var(--tape); opacity: .9;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  clip-path: polygon(0 8%, 3% 0, 6% 10%, 9% 2%, 12% 9%, 100% 0, 98% 22%, 100% 40%, 97% 58%, 100% 78%, 98% 100%,
+    10% 100%, 7% 92%, 4% 100%, 2% 90%, 0 100%, 2% 70%, 0 48%, 2% 28%); }
+.slot:nth-child(odd) .tape { rotate: 1.5deg; }
+.cap { display: flex; gap: calc(var(--u) * 1.3); align-items: baseline; margin-top: calc(var(--u) * 1.1); max-width: 100%; }
+.cap .date { color: var(--red); white-space: nowrap; }
+.cap .note { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cap .add { color: rgba(29, 36, 64, .38); opacity: 0; transition: opacity 120ms; cursor: text; }
+.slot:hover .add { opacity: 1; }
+.slot.text .cap { margin-top: 0; }
+.plus { width: calc(var(--u) * 22); height: calc(var(--u) * 9.5); margin-top: calc(var(--u) * .6); display: flex; align-items: center;
+  justify-content: center; gap: calc(var(--u) * .9); border: calc(var(--u) * .16) dashed rgba(29, 36, 64, .3); border-radius: calc(var(--u) * .5);
+  color: rgba(29, 36, 64, .42); rotate: -.8deg; cursor: pointer; transition: color 120ms, border-color 120ms, background 120ms; }
+.plus .cross { font-size: 1.9em; line-height: 1; color: var(--red); opacity: .7; }
+.plus:hover { color: rgba(29, 36, 64, .8); border-color: rgba(29, 36, 64, .55); background: rgba(255, 255, 255, .22); }
+.plus:hover .cross { opacity: 1; }
+.written { font-size: calc(var(--u) * 3.3); line-height: 1.32; white-space: pre-wrap; overflow-wrap: anywhere;
+  overflow: hidden; min-height: 0; margin-top: calc(var(--u) * .4); }
+.firstline { position: absolute; left: calc(var(--u) * 4.4); right: calc(var(--u) * 3); top: calc(var(--u) * 5);
+  font-size: calc(var(--u) * 3); line-height: 1.35; color: rgba(29, 36, 64, .62); }
+.smallprint { position: absolute; left: calc(var(--u) * 2.8); right: calc(var(--u) * 9); bottom: calc(var(--u) * 1.5);
+  font-size: calc(var(--u) * 1.3); line-height: 1.25; color: rgba(29, 36, 64, .36); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- a page in the air */
+#flat > #turn { display: none; pointer-events: none; z-index: 5; }
+#flat > #turn.on { display: block; }
+#tCur { z-index: 1; } #tCast { z-index: 2; } #tDrop { z-index: 3; } #tCurl { z-index: 5; }
+#tRib { z-index: 1; display: none; }                 /* the half of the ribbon that goes with the turning page */
+#tRibG { position: absolute; inset: 0; background: var(--open) 0 0 / 100% 100% no-repeat; }
+#tRibG.right { clip-path: inset(0 calc(var(--gx-r) - 1.5%) var(--pb-r) var(--gx)); }
+#tRibG.left { clip-path: inset(0 var(--gx-r) var(--pb-r) calc(var(--gx) - 1.5%)); }
+#turn > div, #tFlap { position: absolute; inset: 0; }
+.paper { position: absolute; overflow: hidden; background-image: var(--plain); background-repeat: no-repeat; }
+.paper.left { border-radius: calc(var(--u) * 2.2) 0 0 calc(var(--u) * 2.2); }
+.paper.right { border-radius: 0 calc(var(--u) * 2.2) calc(var(--u) * 2.2) 0; }
+#tFlap { transform-origin: 0 0; }
+#tCastG, #tCurlG { position: absolute; transform-origin: 0 50%; }
+#tCastG { background: linear-gradient(to right, rgba(38, 26, 12, .34), rgba(38, 26, 12, .12) 35%, rgba(38, 26, 12, 0)); }
+/* dark crease, bright highlight at 13%, soft falloff, slightly dark outer edge: the fold reads as a rounded curl */
+#tCurlG { background: linear-gradient(to right, rgba(40, 28, 14, .34) 0, rgba(255, 255, 255, .5) 13%,
+  rgba(255, 255, 255, .12) 36%, rgba(255, 255, 255, 0) 60%, rgba(60, 44, 24, 0) 82%, rgba(60, 44, 24, .13) 100%); }
+
+/* a small resting curl on each bottom corner hints that pages can be picked up */
+.pslot::after { content: ""; position: absolute; bottom: calc(var(--u) * .25); width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6);
+  pointer-events: none; filter: drop-shadow(calc(var(--u) * -.1) calc(var(--u) * -.1) calc(var(--u) * .25) rgba(40, 28, 14, .3)); }
+.pslot.right::after { right: calc(var(--u) * .25); border-top-left-radius: calc(var(--u) * 1.2);
+  background: linear-gradient(135deg, #e9dfc6 0, #fbf6e8 26%, #efe6cf 44%, #cfc3a6 50%, rgba(60, 44, 24, .28) 50%, rgba(60, 44, 24, .05) 100%); }
+.page.left .smallprint { left: calc(var(--u) * 4.6); }
+.pslot.left::after { left: calc(var(--u) * .25); border-top-right-radius: calc(var(--u) * 1.2);
+  background: linear-gradient(225deg, #e9dfc6 0, #fbf6e8 26%, #efe6cf 44%, #cfc3a6 50%, rgba(60, 44, 24, .28) 50%, rgba(60, 44, 24, .05) 100%); }
+#flat.turning-r .pslot.right::after, #flat.turning-l .pslot.left::after { display: none; }
+
+/* ---------- written on the page: the look corner, a win that has not landed yet, the rulings */
+.aa { position: absolute; top: calc(var(--u) * 1.3); right: calc(var(--u) * 2.6); font-size: calc(var(--u) * 2.3);
+  opacity: .38; cursor: pointer; z-index: 2; transition: opacity 120ms; }
+.aa:hover { opacity: .9; }
+.slot.pending .print, .slot.pending .cap, .slot.pending .written { visibility: hidden; }
+#flat[data-rule="lines"] .page::before { background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgba(96, 82, 66, .36) calc(100% - 1px));
+  background-size: 100% calc(var(--u) * 2.6); background-position: 0 calc(var(--u) * 1.4); }
+#flat[data-rule="grid"] .page::before { background-image:
+  linear-gradient(to bottom, transparent calc(100% - 1px), rgba(96, 82, 66, .26) calc(100% - 1px)),
+  linear-gradient(to right, transparent calc(100% - 1px), rgba(96, 82, 66, .26) calc(100% - 1px));
+  background-size: calc(var(--u) * 1.95) calc(var(--u) * 1.95); }
+#flat[data-rule="plain"] .page::before { background-image: none; }
+
+#leaf { pointer-events: none; }
+body.is-open #back { pointer-events: auto; }
+#flat > #look { inset: auto; width: calc(var(--u) * 31); z-index: 8; pointer-events: auto;
+  background: #f7f0dd; color: var(--ink); font-family: var(--hand); font-size: calc(var(--u) * 1.85); line-height: 1.3;
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6) calc(var(--u) * 1); rotate: .7deg; border-radius: 2px;
+  box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * 1.4) rgba(45, 32, 18, .35), 0 0 0 1px rgba(0, 0, 0, .05); }
+#look[hidden] { display: none; }
+/* The menu is a two-column form: labels down the left, their choices in one aligned column on the right. */
+.lrow { display: grid; grid-template-columns: calc(var(--u) * 7.2) minmax(0, 1fr); column-gap: calc(var(--u) * 1.1);
+  align-items: baseline; padding: calc(var(--u) * .3) 0; }
+.lrow.mid { align-items: center; }
+.lrow.sect { margin-top: calc(var(--u) * .5); padding-top: calc(var(--u) * .8); border-top: 1px dashed rgba(29, 36, 64, .22); }
+.llabel { color: var(--red); }
+.lvals { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--u) * .3) calc(var(--u) * 1.2); min-width: 0; }
+.lrow.mid .lvals { align-items: center; gap: calc(var(--u) * 1); padding-left: calc(var(--u) * .4); }
+.lrow.stack .lvals { flex-direction: column; gap: calc(var(--u) * .35); }
+.lrow.stack .lopt { white-space: normal; text-align: left; }
+.lrow.fonts .ladd, .lrow.first .lopt:first-child { flex-basis: 100%; text-align: left; margin-top: calc(var(--u) * .2); }
+.swatch { width: calc(var(--u) * 2.5); height: calc(var(--u) * 2.5); border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  box-shadow: 0 0 0 calc(var(--u) * .25) #f7f0dd, 0 0 0 calc(var(--u) * .4) transparent; }
+.swatch.on { box-shadow: 0 0 0 calc(var(--u) * .25) #f7f0dd, 0 0 0 calc(var(--u) * .45) var(--ink); }
+.lopt { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; opacity: .55; white-space: nowrap; }
+.lopt:hover { opacity: .85; }
+.lopt.on { opacity: 1; text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: .2em; }
+.lfonts { display: flex; flex-wrap: wrap; flex: 1; gap: calc(var(--u) * .3) calc(var(--u) * .9); }
+.lstatus { font-size: calc(var(--u) * 1.4); opacity: .55; margin-top: calc(var(--u) * .8); padding-top: calc(var(--u) * .7);
+  border-top: 1px dashed rgba(29, 36, 64, .22); line-height: 1.35; }
+
+/* ---------- adding a win: the falling print, the bump */
+#fx { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+#flat.bumping { animation: bookbump 240ms ease-out; }
+@keyframes bookbump { 0%, 100% { transform: translate(0, 0) scale(1) } 35% { transform: translate(0, 3px) scale(.993) } }
+
+/* ---------- look closer */
+textarea { user-select: text; -webkit-user-select: text; }
+#zoom, #write { position: fixed; inset: 0; }
+#zoom { z-index: 40; }
+#zoom[hidden], #write[hidden] { display: none; }
+#zDim { position: absolute; inset: 0; background: #05070c; opacity: 0; }
+#zCard { position: absolute; box-sizing: border-box; background: #fff; box-shadow: 0 18px 60px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .06); }
+#zImg { display: block; width: 100%; height: 100%; }
+#zCard.text { background: #f4ecd8; padding: 22px 26px; }
+#zNote { position: absolute; left: 50%; translate: -50% 0; opacity: 0; }
+#zField, #wField { display: block; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: none; background: transparent;
+  font-family: var(--hand); font-size: 23px; line-height: 1.3; }
+#zField { color: #f3ecd9; text-align: center; border-bottom: 1px dashed rgba(243, 236, 217, .35); }
+#zField::placeholder { color: rgba(243, 236, 217, .45); }
+#zCard.text #zField { height: 100%; color: #1d2440; text-align: left; border: 0; font-size: 27px; }
+#zBar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 15px; color: rgba(243, 236, 217, .6); }
+#zBar button { font: inherit; color: inherit; background: none; border: 0; padding: 0 2px; cursor: pointer;
+  text-decoration: underline; text-decoration-color: #9c2f28; text-underline-offset: 3px; }
+#zBar button:hover { color: #fff; }
+#zDate { font: inherit; color: inherit; background: none; border: 0; padding: 0; outline: none; color-scheme: dark; cursor: pointer; }
+#zDate:hover, #zDate:focus { color: #fff; }
+
+/* ---------- write a win */
+#write { z-index: 45; }
+#wCard { position: absolute; left: 50%; top: 42%; translate: -50% -50%; rotate: -.6deg; width: min(440px, 86vw); box-sizing: border-box;
+  padding: 20px 26px 14px; background: #f4ecd8; color: #1d2440; border-radius: 3px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .06); }
+#wTitle { font-size: 30px; line-height: 1.1; color: #9c2f28; margin-bottom: 8px; }
+#wPic { display: block; max-width: 100%; max-height: 150px; margin: 4px 0 10px; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(45, 32, 18, .3); rotate: -1deg; }
+#wPic[hidden] { display: none; }
+#wField { color: #1d2440; font-size: 25px; }
+#wHelp { margin-top: 6px; font-size: 14px; color: rgba(29, 36, 64, .5); }
+#zImg[hidden] { display: none; }
+
+/* ---------- hello: the first-open slip beside the shut book */
+input { user-select: text; -webkit-user-select: text; }
+#hello { position: fixed; z-index: 20; left: calc(50% + 24px); top: 50%; translate: 0 -50%; rotate: .5deg; box-sizing: border-box;
+  font-size: clamp(10.5px, min(1.9vw, 2.45vh), 17px); line-height: 1.32;       /* everything inside is in em, so it fits a small window */
+  width: min(24em, calc(50vw - 40px)); max-height: 94vh; overflow-y: auto; padding: 1.3em 1.5em 1.1em;
+  background: #f4ecd8; color: #1d2440; border-radius: 3px; --u: .53em; --ink: #1d2440; --red: #9c2f28;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .06); }
+#hello[hidden] { display: none; }
+body:not(.is-shut) #hello { visibility: hidden; }
+#hTitle { font-size: 2.3em; line-height: 1; color: #9c2f28; margin-bottom: .25em; }
+#hello p { margin: 0 0 .8em; }
+#hello #hWhere { font-size: .88em; color: rgba(29, 36, 64, .7); margin: .4em 0 1em; }
+.hrow { display: flex; align-items: baseline; gap: .7em; margin-bottom: .7em; }
+.hrow > span { color: #9c2f28; width: 3.7em; flex: none; }
+.hopts { display: flex; gap: .7em; align-self: center; }
+#hello .lfonts { gap: .15em .9em; }
+#hello .lopt { font-size: 1em; white-space: nowrap; text-align: left; }
+#hName, .lname { flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0 0 1px;
+  border-bottom: 1px dashed rgba(29, 36, 64, .4); }
+#hName::placeholder, .lname::placeholder { color: rgba(29, 36, 64, .35); }
+#hGo { display: flex; align-items: baseline; gap: 1.1em; flex-wrap: wrap; }
+#hGo button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: rgba(29, 36, 64, .55); white-space: nowrap; }
+#hGo #hMain { font-size: 1.35em; color: #1d2440; text-decoration: underline; text-decoration-color: #9c2f28;
+  text-decoration-thickness: 2px; text-underline-offset: .22em; }
+#hGo button:hover { color: #000; }
+.ladd { font-style: normal; opacity: .45; }
+.lstatus:has(.lask) { opacity: 1; }
+.lask { display: block; margin-bottom: calc(var(--u) * .3); }
+.lyes { margin-right: calc(var(--u) * 1.4); opacity: .8; text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: .2em; }
+body.greeting #hint { display: none; }
+
+/* ---------- the notebook's name, pressed into the cover */
+.stamp { position: absolute; left: 0; top: 0; width: 500px; height: 90px; transform-origin: 0 0; pointer-events: none;
+  font-family: var(--hand); font-size: 62px; line-height: 90px; text-align: center; white-space: nowrap; overflow: hidden;
+  color: rgba(255, 255, 255, .2); text-shadow: 0 -1px 1px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .06); }
+.stamp.tan { color: rgba(60, 30, 8, .42); text-shadow: 0 1px 0 rgba(255, 255, 255, .18); }
+.stamp.red { color: rgba(255, 235, 225, .26); }
+
+/* ---------- phones: the hello slip sits under the shut diary, full width */
+@media (max-width: 699px) {
+  #hello { left: 16px; right: 16px; width: auto; top: var(--hello-top, 38vh); translate: none; rotate: 0deg;
+    font-size: clamp(15px, 4.2vw, 17px); padding: 1.25em 1.35em 1.2em; max-height: calc(100vh - var(--hello-top, 38vh) - 10px);
+    max-height: calc(100dvh - var(--hello-top, 38vh) - 10px); }
+  #hello .lopt { white-space: normal; }
+  #hello .hopts { flex-wrap: wrap; }
+  #hello .lfonts { min-width: 0; }
+}
+
+/* lock screen: same hand as the welcome card */
+#hello .hrow[hidden] { display: none; }
+#uPass, #uAgain { flex: 1; min-width: 0; font: inherit; font-size: 18px; color: #1f2744; background: none; border: 0; border-bottom: 1px dashed #9a948a; border-radius: 0; padding: 2px 0; outline: none; }
+#uPass:focus, #uAgain:focus { border-bottom: 1px solid #9c2f28; }
+#uDevRow > span:last-child { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#uDev { width: 17px; height: 17px; margin: 0; accent-color: #9c2f28; }
+#uMsg { overflow-wrap: anywhere; }

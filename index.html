@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Little Wins</title>
+<meta name="robots" content="noindex">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<meta name="claude:search" content="Little Wins Artifact is a black pocket diary that lies shut on a desk and opens when clicked. You drop or paste screenshots of good moments onto it and they are kept in the diary. It looks like a physical notebook with an elastic band and a red ribbon. Also described as a wins journal, gratitude notebook or screenshot scrapbook.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mansalva&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
+</head>
+<body class="is-shut">
+<div id="desk">
+  <div id="dim"></div>
+  <div id="hint" class="hit"></div>
+  <div id="book" class="hit" tabindex="0" role="button" aria-label="Open the diary"><div id="lift"></div></div>
+  <div id="stamp" class="stamp"></div>
+  <div id="flat">
+    <div id="base"><div id="slotR" class="pslot right"></div></div>
+    <div id="tailPlain"></div>
+    <div id="tailOpen"></div>
+    <div id="tailHit" role="button" aria-label="Turn to the latest page" title="latest page"></div>
+    <div id="ribR"></div>
+    <div id="tailShut"></div>
+    <div id="leaf"><div id="front"><div id="stampFlat" class="stamp"></div></div><div id="back"><div id="slotL" class="pslot left"></div></div></div>
+    <div id="pre"></div>
+    <div id="turn">
+      <div id="tCur"><div id="tCurPaper" class="paper"></div></div>
+      <div id="tRib"><div id="tRibG"></div></div>
+      <div id="tCast"><div id="tCastG"></div></div>
+      <div id="tDrop"><div id="tFlap"><div id="tFlapPaper" class="paper"></div></div></div>
+      <div id="tCurl"><div id="tCurlG"></div></div>
+    </div>
+    <div id="look" hidden></div>
+  </div>
+</div>
+<div id="fx"></div>
+<div id="zoom" class="hit" hidden>
+  <div id="zDim"></div>
+  <div id="zCard"><img id="zImg" alt="" draggable="false"></div>
+  <div id="zNote">
+    <textarea id="zField" rows="2" maxlength="280" placeholder="add a note" aria-label="Note"></textarea>
+    <div id="zBar"><input id="zDate" type="date" aria-label="Day of this win"><span id="zCount"></span><button id="zDel" type="button">tear it out</button><span id="zSure" hidden>remove this win? <button id="zYes" type="button">yes</button> <button id="zNo" type="button">no</button></span></div>
+  </div>
+</div>
+<div id="write" class="hit" hidden>
+  <div id="wCard">
+    <div id="wTitle">What went well?</div>
+    <img id="wPic" alt="" hidden>
+    <textarea id="wField" rows="3" maxlength="280" aria-label="What went well?"></textarea>
+    <div id="wHelp">enter keeps it &middot; esc puts it away &middot; a picture can be pasted in</div>
+  </div>
+</div>
+<div id="hello" class="hit" hidden>
+  <div id="hTitle">hello.</div>
+  <p>This is a diary for the good moments: a kind message, a green build, a finished run. Drop or paste a screenshot on the book and it gets taped in.</p>
+  <label class="hrow"><span>call it</span><input id="hName" maxlength="28" placeholder="little wins" autocomplete="off" spellcheck="false"></label>
+  <div class="hrow"><span>cover</span><div id="hCovers" class="hopts"></div></div>
+  <div class="hrow"><span>writing</span><div id="hFonts" class="lfonts"></div></div>
+  <p id="hWhere">Your wins are encrypted and synced through your own Google Drive. Back up now and then: it is under &ldquo;Aa&rdquo; on the page, with all of this.</p>
+  <div id="hGo"><button id="hMain" type="button">open the diary</button><button id="hSkip" type="button" hidden>just open it</button></div>
+</div>
+<input id="pick" type="file" accept=".json,application/json" hidden>
+<input id="pics" type="file" accept="image/*" multiple hidden>
+<script type="module" src="js/app.js"></script>
+<script>navigator.serviceWorker?.register("sw.js");</script>
+</body>
+</html>

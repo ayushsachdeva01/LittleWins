@@ -1,0 +1,24 @@
+# >>> vaultly managed >>>
+# Vaultly keeps this block up to date - change exclusions inside the app.
+node_modules/
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+build/
+dist/
+out/
+target/
+.dart_tool/
+.gradle/
+.idea/
+Pods/
+.next/
+.cache/
+Thumbs.db
+.DS_Store
+coverage/
+.parcel-cache/
+!/art/out
+# <<< vaultly managed <<<
