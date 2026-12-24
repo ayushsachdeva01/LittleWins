@@ -211,10 +211,11 @@ async function enrol(raw) {
 }
 export async function unlock() {
   const card = document.getElementById("hello"), kept = [...card.childNodes];
-  card.innerHTML = `<div id="hTitle">locked.</div><p id="uMsg"></p>
+  card.classList.add("locking");
+  card.innerHTML = `<img id="uBook" src="icon.svg" alt=""><div id="hTitle">little wins</div><p id="uMsg"></p>
     <label class="hrow"><span>passphrase</span><input id="uPass" type="password" autocomplete="current-password"></label>
     <label class="hrow" id="uAgainRow" hidden><span>again</span><input id="uAgain" type="password"></label>
-    <label class="hrow" id="uDevRow"><span>next time</span><span><input id="uDev" type="checkbox"> use this device's lock</span></label>
+    <label class="hrow" id="uDevRow"><span></span><span><input id="uDev" type="checkbox"> use this device's lock</span></label>
     <div id="hGo"><button id="hMain" type="button">sign in and open</button><button id="hSkip" type="button" hidden>use device lock</button></div>`;
   card.hidden = false;
   card.onkeydown = (e) => { if (e.key === "Enter") card.querySelector("#hMain").click(); };
@@ -258,10 +259,12 @@ export async function unlock() {
         if ($("uDev").checked && !dev) await enrol(raw).catch(() => alert("Device lock is not supported here. Your passphrase still works."));
         await recall(); await signed.then(() => keep().then(sync), () => chip(true));
         done();
-      } catch (e) { say("could not open: " + e.message); }
+      } catch (e) { say({ popup_closed: "The Google window closed before sign-in finished. Press the button and finish signing in there.",
+        popup_failed_to_open: "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
+        access_denied: "Google access was not allowed. Press the button and allow it." }[e.message] || "could not open: " + e.message); }
     };
   });
-  card.onkeydown = null; card.replaceChildren(...kept); card.hidden = true;
+  card.onkeydown = null; card.classList.remove("locking"); card.replaceChildren(...kept); card.hidden = true;
   addEventListener("online", sync);
   let soon, asked = 0;
   addEventListener("lw-pref", () => { clearTimeout(soon); soon = setTimeout(sync, 1500); });
