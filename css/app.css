@@ -101,7 +101,10 @@ body:not(.is-shut) #hint { visibility: hidden; }
 .slot:nth-child(odd) .tape { rotate: 1.5deg; }
 .cap { display: flex; gap: calc(var(--u) * 1.3); align-items: baseline; margin-top: calc(var(--u) * 1.1); max-width: 100%; }
 .cap .date { color: var(--red); white-space: nowrap; }
-.cap .note { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cap .note { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+.slot.tall { flex-direction: row; gap: calc(var(--u) * 1.8); }
+.slot.tall .print { flex: none; }
+.slot.tall .cap { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; margin-top: 0; }
 .cap .add { color: rgba(29, 36, 64, .38); opacity: 0; transition: opacity 120ms; cursor: text; }
 .slot:hover .add { opacity: 1; }
 .slot.text .cap { margin-top: 0; }
@@ -111,7 +114,7 @@ body:not(.is-shut) #hint { visibility: hidden; }
 .plus .cross { font-size: 1.9em; line-height: 1; color: var(--red); opacity: .7; }
 .plus:hover { color: rgba(29, 36, 64, .8); border-color: rgba(29, 36, 64, .55); background: rgba(255, 255, 255, .22); }
 .plus:hover .cross { opacity: 1; }
-.written { font-size: calc(var(--u) * 3.3); line-height: 1.32; white-space: pre-wrap; overflow-wrap: anywhere;
+.written { font-size: calc(var(--u) * 3.3 * var(--s, 1)); line-height: 1.32; white-space: pre-wrap; overflow-wrap: anywhere;
   overflow: hidden; min-height: 0; margin-top: calc(var(--u) * .4); }
 .firstline { position: absolute; left: calc(var(--u) * 4.4); right: calc(var(--u) * 3); top: calc(var(--u) * 5);
   font-size: calc(var(--u) * 3); line-height: 1.35; color: rgba(29, 36, 64, .62); }
@@ -294,3 +297,8 @@ body.greeting #hint { display: none; }
   #hello.locking { left: 50% !important; top: auto !important; bottom: 2dvh !important; transform: translateX(-50%) !important; width: calc(100vw - 28px) !important; max-height: 62dvh; padding: 22px; }
   #hello.locking #hTitle { font-size: 38px; }
 }
+
+/* a second way in: words only */
+.slot.next .plus { flex-wrap: wrap; align-content: center; }
+.slot.next .plus .just { flex-basis: 100%; text-align: center; margin-top: calc(var(--u) * .8); font-size: .8em; text-decoration: underline; cursor: text; }
+.slot.long .cap { flex-direction: column; gap: 0; margin-top: calc(var(--u) * .5); }

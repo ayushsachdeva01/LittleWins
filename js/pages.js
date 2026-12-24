@@ -5,7 +5,7 @@
 import { $, prefs } from "./util.js";
 import { book } from "./book.js";
 
-const PER = 4, BLANK = 40;
+const BLANK = 40;
 const TILT = [-1.2, 1, 1.4, -0.9];
 const TAPE = ["#d9bd85", "#8fbcae"];
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -17,7 +17,18 @@ export const slots = [$("slotL"), $("slotR")];
 const holder = $("pre");
 const built = new Map();                              // "spread:side" -> element
 
-export const written = () => Math.ceil(pages.wins.length / PER);          // spreads with something on them
+// Two wins a page, and a new month always starts on a new page.
+const monthOf = (w) => { const d = new Date(w.createdAt); return d.getFullYear() * 12 + d.getMonth(); };
+function layout() {
+  const out = [];
+  for (const w of pages.wins) {
+    const last = out[out.length - 1];
+    if (last && last.length < 2 && monthOf(last[0]) === monthOf(w)) last.push(w); else out.push([w]);
+  }
+  return out;
+}
+export const pageAt = (w) => Math.max(0, layout().findIndex((p) => p.some((x) => x.id === w.id)));
+export const written = () => Math.ceil(layout().length / 2);          // spreads with something on them
 export const spreadCount = () => Math.max(1, written()) + BLANK;
 export const latest = () => Math.max(0, written() - 1);
 
@@ -29,8 +40,11 @@ const make = (tag, cls, text) => {
 };
 
 // A picture fits a 27 x 14.5 unit box; a note long enough to wrap takes a line of that height for itself.
+// A tall picture sits beside its words; a wide one sits above them. Long notes are written smaller, never cut.
+const small = (t) => (t.length > 200 ? "0.62em" : t.length > 130 ? "0.72em" : t.length > 70 ? "0.85em" : "");
 function size(img, win) {
-  const w = win.width || 4, h = win.height || 3, k = Math.min(27 / w, (win.text.length > 20 ? 12.2 : 14.5) / h);
+  const w = win.width || 4, h = win.height || 3, n = win.text.length;
+  const k = h > w * 1.15 ? Math.min(13 / w, 17 / h) : Math.min(27 / w, (n > 130 ? 6.8 : n > 20 ? 12.2 : 14.5) / h);
   img.style.width = `calc(var(--u) * ${(w * k).toFixed(2)})`;
   img.style.aspectRatio = `${w} / ${h}`;
 }
@@ -59,11 +73,16 @@ function slot(win, index) {
     store.url(win).then((u) => { if (u) img.src = u; }).catch(() => {});
     print.append(tape, img);
     const cap = make("div", "cap");
-    cap.append(date, win.text ? make("span", "note", win.text) : make("span", "add", "+ note"));
+    const words = win.text ? make("span", "note", win.text) : make("span", "add", "+ note");
+    words.style.fontSize = small(win.text);
+    cap.append(date, words);
+    if ((win.height || 3) > (win.width || 4) * 1.15) s.classList.add("tall");
+    else if (win.text.length > 130) s.classList.add("long");
     s.append(print, cap);
   } else {                                           // a text-only win is written straight onto the page
     s.classList.add("text");
     s.append(make("div", "cap", null), make("div", "written", win.text));
+    s.lastChild.style.setProperty("--s", parseFloat(small(win.text)) || 1);
     s.firstChild.append(date);
   }
   return s;
@@ -72,19 +91,21 @@ function slot(win, index) {
 // One page of one spread. side 0 = left, 1 = right.
 function build(spread, side) {
   const el = make("div", "page " + (side ? "right" : "left"));
-  const first = spread * PER + side * 2;
-  const wins = pages.wins.slice(first, first + 2);
-  if (side === 0) {
-    const lead = pages.wins[spread * PER];
-    el.append(make("div", "month", lead ? MONTHS[new Date(lead.createdAt).getMonth()] : ""));
-  }
+  const all = layout(), n = spread * 2 + side;
+  const wins = all[n] || [];
+  const month = (p) => p && MONTHS[new Date(p[0].createdAt).getMonth()];
+  // a heading wherever a month begins, and along the top of each left page
+  if (wins.length && (side === 0 || !all[n - 1] || monthOf(all[n - 1][0]) !== monthOf(wins[0]))) el.append(make("div", "month", month(wins)));
+  else el.append(make("div", "month", ""));
   wins.forEach((w, i) => el.append(slot(w, side * 2 + i)));
+  const last = all[all.length - 1];
+  const free = !all.length ? 0 : last.length < 2 ? all.length - 1 : all.length;   // the page with the next free place
   for (let i = wins.length; i < 2; i++) {
     const s = make("div", "slot empty");
-    if (first + i === pages.wins.length) {             // the next free place: a pencilled frame that takes a picture
+    if (n === free && i === wins.length) {             // a pencilled frame that takes a picture
       s.classList.add("next");
       const b = make("div", "plus");
-      b.append(make("span", "cross", "+"), make("span", null, "add a win"));
+      b.append(make("span", "cross", "+"), make("span", null, "add a win"), make("span", "just", "or just write"));
       s.append(b);
     }
     el.append(s);
@@ -150,9 +171,11 @@ export function patchCaption(win) {
   for (const el of document.querySelectorAll(".slot[data-id]")) {
     if (el.dataset.id !== win.id) continue;
     const words = el.querySelector(".written"), cap = el.querySelector(".cap");
-    if (words) words.textContent = win.text;
+    if (words) { words.textContent = win.text; words.style.setProperty("--s", parseFloat(small(win.text)) || 1); }
     else if (cap) {
       cap.replaceChildren(cap.firstChild, win.text ? make("span", "note", win.text) : make("span", "add", "+ note"));
+      const note = cap.querySelector(".note");
+      if (note) note.style.fontSize = small(win.text);
       const img = el.querySelector(".print img");
       if (img) size(img, win);
     }

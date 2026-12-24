@@ -3,7 +3,7 @@ import { $, clamp, lerp, easeInOutCubic, tween, prefs, wait, ui, phone, deviceWo
 import { book, SIZES, restPx, loadArt, draw, geometry, open, close, onBook, flash, stamp } from "./book.js";
 import { browserStorage, fileStorage, migrate } from "./storage.js";
 import { unlock } from "./drive.js";
-import { pages, setWins, placePages, show, latest, spreadCount } from "./pages.js";
+import { pageAt, pages, setWins, placePages, show, latest, spreadCount } from "./pages.js";
 import { whenIdle, settled, flip, flipTo, turning, onStep, debug as turnDebug } from "./turn.js";
 import { initZoom, openZoom } from "./zoom.js";
 import { land } from "./add.js";
@@ -122,7 +122,7 @@ function panTo(v, ms = 420) {
   if (!phone() || from === v) { book.pan = v; return Promise.resolve(); }
   return tween(ms, (k) => { if (id === panRun) { book.pan = lerp(from, v, easeInOutCubic(k)); draw(); } });
 }
-const pageOf = (w) => (Math.max(0, app.wins.indexOf(w)) % 4 < 2 ? 0 : 1);
+const pageOf = (w) => pageAt(w) % 2;
 // The page with the next free place on a spread (or its last win, if it is full).
 const pageFor = (spread) => (clamp(app.wins.length - spread * 4, 0, 4) < 2 ? 0 : 1);
 // A swipe or an edge tap: to the other page of this spread, or a real turn to the next one.
@@ -212,7 +212,7 @@ bookEl.addEventListener("pointercancel", release);
 // ---------------------------------------------------------------- adding a win: drop, paste, write
 let chain = Promise.resolve();
 const byDate = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0);
-const spreadOf = (w) => Math.floor(Math.max(0, app.wins.indexOf(w)) / 4);
+const spreadOf = (w) => Math.floor(pageAt(w) / 2);
 // When a picture is from. A date in the file's name wins ("Screenshot 2026-11-23 at 4.58.30 PM.png", or any
 // name with 2026-11-23 in it), then the file's own date; one made just now is simply dated now.
 function taken(file) {
@@ -259,7 +259,7 @@ function addWin(data) {
 }
 $("flat").addEventListener("lwa-press", (e) => {      // the pencilled frame on the next free place
   const t = e.detail.target;
-  if (t instanceof Element && !ui.modal && t.closest(".slot.next .plus")) pickPictures();
+  if (t instanceof Element && !ui.modal && t.closest(".slot.next .plus")) t.closest(".just") ? writeWin() : pickPictures();
 });
 function pickPictures() {
   const input = $("pics");
@@ -576,7 +576,7 @@ if (!app.wins.length && !prefs.get("example", null)) {
 await lightUp().catch(() => {});
 // A new version reloads the page: a half-typed note comes back where it was.
 const draft = prefs.get("draft", null), at = draft ? app.wins.findIndex((w) => w.id === draft.id) : -1;
-if (at >= 0 && book.state === "shut") { await openDiary(); whenIdle(() => { show(Math.floor(at / 4)); openZoom(draft.id, draft.text); }); }
+if (at >= 0 && book.state === "shut") { await openDiary(); whenIdle(() => { show(spreadOf(app.wins[at])); openZoom(draft.id, draft.text); }); }
 
 addEventListener("lw-synced", async () => { app.wins = await app.store.list(); whenIdle(() => setWins(app.wins, app.store, { jump: false })); });
 addEventListener("lw-settings", () => whenIdle(async () => {
