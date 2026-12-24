@@ -282,10 +282,15 @@ body.greeting #hint { display: none; }
 #uDevRow > span:last-child { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 #uDev { width: 17px; height: 17px; margin: 0; accent-color: #9c2f28; }
 #uMsg { overflow-wrap: anywhere; }
-#hello.locking { position: fixed !important; left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important; margin: 0 !important; translate: none !important; width: min(380px, calc(100vw - 32px)) !important; height: fit-content !important; max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; transform: translate(-50%, -50%) rotate(-.6deg) !important; text-align: center; }
-#hello.locking #uBook { display: block; width: 104px; height: 104px; border-radius: 22px; margin: 0 auto 6px; }
-#hello.locking .hrow { text-align: left; gap: 12px; }
+#uBook { position: fixed; z-index: 5; right: calc(50% + 20px); top: 50%; translate: 0 -50%; height: min(82vh, 640px); max-width: 46vw; object-fit: contain; filter: drop-shadow(0 30px 40px #0008); pointer-events: none; }
+#hello.locking { position: fixed !important; left: calc(50% + 40px) !important; top: 50% !important; right: auto !important; bottom: auto !important; margin: 0 !important; translate: none !important; transform: translateY(-50%) rotate(.6deg) !important; width: min(440px, calc(50vw - 60px)) !important; height: fit-content !important; max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; padding: 36px; }
+#hello.locking #hTitle { font-size: 52px; }
+#hello.locking .hrow { flex-direction: column; align-items: stretch; gap: 4px; margin-top: 14px; }
 #hello.locking #uDevRow > span:first-child { display: none; }
-#hello.locking #uDevRow { justify-content: center; }
-#hello.locking #hGo { justify-content: center; flex-direction: column; align-items: center; gap: 10px; }
-#hello.locking #hMain { background: #9c2f28; color: #f4ecd9; border: 0; border-radius: 10px; padding: 10px 24px; text-decoration: none; }
+#hello.locking #hGo { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 20px; }
+#hello.locking #hMain { background: #9c2f28; color: #f4ecd9; border: 0; border-radius: 10px; padding: 13px; text-decoration: none; }
+@media (max-width: 760px) {
+  #uBook { right: auto; left: 50%; top: 2dvh; translate: -50% 0; height: 32dvh; max-width: 80vw; }
+  #hello.locking { left: 50% !important; top: auto !important; bottom: 2dvh !important; transform: translateX(-50%) !important; width: calc(100vw - 28px) !important; max-height: 62dvh; padding: 22px; }
+  #hello.locking #hTitle { font-size: 38px; }
+}

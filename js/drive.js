@@ -5,7 +5,7 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
 const un64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const API = "https://www.googleapis.com/drive/v3/files", UP = "https://www.googleapis.com/upload/drive/v3/files";
-let key, token = "", until = 0, client, folder;
+let reask = false, key, token = "", until = 0, client, folder;
 
 // ---- crypto
 const aes = (raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -35,15 +35,22 @@ function signIn() {
   return new Promise((ok, bad) => {
     if (!window.google) return bad(new Error("Google is not reachable"));
     client ||= google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: "https://www.googleapis.com/auth/drive.file", callback: () => {}, login_hint: localStorage.getItem("lw.hint") || undefined });
-    client.callback = (r) => { if (r.error) return bad(new Error(r.error)); token = r.access_token; until = Date.now() + (r.expires_in - 60) * 1000; keep().catch(() => {}); ok(); };
+    client.callback = (r) => { if (r.error) return bad(new Error(r.error));
+      if (r.scope && !r.scope.includes("drive.file")) return bad(new Error("Drive access was not ticked. Press the button again and tick the Google Drive box."));
+      token = r.access_token; until = Date.now() + (r.expires_in - 60) * 1000; keep().catch(() => {}); ok(); };
     client.error_callback = (e) => bad(new Error(e.type));
-    client.requestAccessToken({ prompt: "" });
+    client.requestAccessToken({ prompt: reask ? "consent" : "" }); reask = false;
   });
 }
 async function call(url, opt = {}) {
   if (Date.now() > until) throw new Error("signed out");
   const r = await fetch(url, { ...opt, headers: { Authorization: "Bearer " + token, ...opt.headers } });
-  if (!r.ok) { if (r.status === 401) until = 0; throw new Error("Drive " + r.status); }
+  if (!r.ok) {
+    const why = (await r.json().catch(() => null))?.error?.message || "";
+    if (r.status === 401) until = 0;
+    if (/insufficient/i.test(why)) { until = 0; reask = true; throw new Error("Drive access was not ticked. Press the button again and allow Google Drive."); }
+    throw new Error(`Drive ${r.status}: ${why}`);
+  }
   return r;
 }
 async function find(q) {
@@ -212,7 +219,9 @@ async function enrol(raw) {
 export async function unlock() {
   const card = document.getElementById("hello"), kept = [...card.childNodes];
   card.classList.add("locking");
-  card.innerHTML = `<img id="uBook" src="icon.svg" alt=""><div id="hTitle">little wins</div><p id="uMsg"></p>
+  const art = Object.assign(new Image(), { id: "uBook", alt: "", src: `art/lock-${JSON.parse(localStorage.getItem("lwa.cover") || '"black"')}.webp` });
+  document.body.append(art);
+  card.innerHTML = `<div id="hTitle">little wins</div><p id="uMsg"></p>
     <label class="hrow"><span>passphrase</span><input id="uPass" type="password" autocomplete="current-password"></label>
     <label class="hrow" id="uAgainRow" hidden><span>again</span><input id="uAgain" type="password"></label>
     <label class="hrow" id="uDevRow"><span></span><span><input id="uDev" type="checkbox"> use this device's lock</span></label>
@@ -264,7 +273,7 @@ export async function unlock() {
         access_denied: "Google access was not allowed. Press the button and allow it." }[e.message] || "could not open: " + e.message); }
     };
   });
-  card.onkeydown = null; card.classList.remove("locking"); card.replaceChildren(...kept); card.hidden = true;
+  card.onkeydown = null; art.remove(); card.classList.remove("locking"); card.replaceChildren(...kept); card.hidden = true;
   addEventListener("online", sync);
   let soon, asked = 0;
   addEventListener("lw-pref", () => { clearTimeout(soon); soon = setTimeout(sync, 1500); });
